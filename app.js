@@ -35,7 +35,7 @@ function initNavigation() {
           <path d="M8 12h1.8l1.4-2.8 2 5.6 1.4-2.8H16"/>
         </svg>
       </a>
-      <a class="brand-text" href="#dashboard"><img src="aegis-wordmark.svg" width="157" height="66" alt="AEGIS, Sistem Keamanan Cerdas"></a>
+      <a class="brand-text" href="#dashboard"><img src="images/aegis-wordmark.svg" width="157" height="66" alt="AEGIS, Sistem Keamanan Cerdas"></a>
     </div>
     <button type="button" class="rail-toggle" id="railToggle" aria-label="Tutup menu" aria-expanded="true" aria-controls="rail">
       <svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
