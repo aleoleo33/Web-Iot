@@ -13,82 +13,47 @@
 <body>
 <a class="skip" href="#main">Lewati ke konten</a>
 <div class="shell">
-  <!-- Sidebar -->
-  <aside class="rail is-open" id="rail">
-    <nav class="rail-fallback" aria-label="Menu utama">
-      <a href="#dashboard"><img src="images/aegis-wordmark.svg" width="120" alt="AEGIS, Sistem Keamanan Cerdas"></a>
-      <a href="#dashboard">Dashboard</a>
-      <a href="#riwayat">Riwayat</a>
-      <a href="#nfc">NFC</a>
-      <a href="#arsip">Arsip</a>
-      <a href="#pengaturan">Pengaturan</a>
-      <a href="#dashboard">Beranda</a>
-    </nav>
-  </aside>
+  <aside class="rail is-open" id="rail"></aside>
   <script src="config.js"></script>
   <script src="app.js"></script>
-
   <main class="main" id="main" tabindex="-1">
     <!-- Dashboard -->
     <div class="view dashboard" id="dashboard">
       <header class="page-head dash-head">
-        <div>
-          <h1>Pemantau Sensor Gerak</h1>
-          <p class="sub"><span class="offline" id="onlineBadge" role="status">Memuat…</span><span id="heroUpdated">Diperbarui —</span></p>
-        </div>
+        <div><h1>Pemantau Sensor Gerak</h1><p class="sub"><span class="offline" id="onlineBadge" role="status">Memuat…</span><span id="heroUpdated">Diperbarui —</span></p></div>
         <button class="btn ghost" id="exportCsv" disabled title="Belum ada log untuk diekspor">Ekspor Log CSV</button>
       </header>
-
       <p class="stale-banner" id="staleBanner" role="status" hidden></p>
       <section class="telemetry" aria-label="Ringkasan sensor">
         <article class="panel"><h2>Deteksi hari ini</h2><strong id="todayCount">—</strong><p>Sejak 00.00 WIB</p></article>
         <article class="panel"><h2>Total deteksi</h2><strong id="totalDeteksi">—</strong><p>Semua gerakan terekam</p></article>
         <article class="panel"><h2>Gerakan terakhir</h2><strong id="lastTriggered">—</strong><p id="motionDate">WIB</p></article>
       </section>
-
       <section class="sensor-grid" aria-label="Kontrol sensor">
         <article class="panel motion-card" id="motionCard">
           <h2>Motion Sensor</h2>
           <div class="motion-gauge">
             <div class="gauge-wrap">
-              <svg viewBox="0 0 160 100" aria-hidden="true">
-                <path class="gauge-track" pathLength="100" d="M24 88 A56 56 0 0 1 136 88"/>
-                <path class="gauge-value" pathLength="100" d="M24 88 A56 56 0 0 1 136 88"/>
-              </svg>
+              <svg viewBox="0 0 160 100" aria-hidden="true"><path class="gauge-track" pathLength="100" d="M24 88 A56 56 0 0 1 136 88"/><path class="gauge-value" pathLength="100" d="M24 88 A56 56 0 0 1 136 88"/></svg>
               <strong id="motionLevel">—</strong>
             </div>
             <p id="motionMeta">Menunggu data sensor…</p>
           </div>
-          <div class="motion-legend">
-            <span><i class="dot pink"></i>HIGH (Aktif)</span>
-            <span><i class="dot gray"></i>LOW (Diam)</span>
-          </div>
+          <div class="motion-legend"><span><i class="dot pink"></i>HIGH (Aktif)</span><span><i class="dot gray"></i>LOW (Diam)</span></div>
         </article>
         <article class="panel device-panel" aria-label="Status perangkat">
-          <h2>Perangkat</h2>
-          <p class="panel-sub">ESP32 · Wi-Fi</p>
+          <h2>Perangkat</h2><p class="panel-sub">ESP32 · Wi-Fi</p>
           <div class="device-metrics">
-            <div class="device-metric">
-              <span class="label">Sinyal Wi-Fi (RSSI)</span>
-              <strong id="deviceRssi">—</strong>
-              <span class="device-sub" id="deviceRssiSub">Belum ada data</span>
-            </div>
-            <div class="device-metric">
-              <span class="label">Uptime perangkat</span>
-              <strong id="deviceUptime">—</strong>
-              <span class="device-sub" id="deviceUptimeSub">Belum ada log mulai</span>
-            </div>
+            <div class="device-metric"><span class="label">Sinyal Wi-Fi (RSSI)</span><strong id="deviceRssi">—</strong><span class="device-sub" id="deviceRssiSub">Belum ada data</span></div>
+            <div class="device-metric"><span class="label">Uptime perangkat</span><strong id="deviceUptime">—</strong><span class="device-sub" id="deviceUptimeSub">Belum ada log mulai</span></div>
           </div>
         </article>
       </section>
-
       <div class="dash-grid">
         <section class="panel activity" aria-labelledby="trackerHeading">
           <div class="panel-head">
             <div><h2 id="trackerHeading">Live Tracker</h2><p class="panel-sub" id="trackerDetail">Deteksi per menit · WIB</p></div>
-            <select class="tracker-range" id="trackerRange" aria-label="Rentang Live Tracker">
-              <option value="30m">30 menit</option><option value="7h">7 jam</option>
-            </select>
+            <select class="tracker-range" id="trackerRange" aria-label="Rentang Live Tracker"><option value="30m">30 menit</option><option value="7h">7 jam</option></select>
           </div>
           <div class="chart">
             <div id="yLabels" aria-hidden="true"></div>
@@ -96,58 +61,40 @@
             <div id="xLabels" aria-hidden="true"></div>
           </div>
         </section>
-
         <section class="panel security" id="heroStatus" aria-labelledby="securityHeading">
           <h2 id="securityHeading">Status keamanan</h2>
-          <div class="security-gauge">
-            <div class="gauge-dial" aria-hidden="true"><span class="gauge-needle"></span></div>
-            <p class="security-mode" id="heroMode" role="status">—</p>
-          </div>
+          <div class="security-gauge"><div class="gauge-dial" aria-hidden="true"><span class="gauge-needle"></span></div><p class="security-mode" id="heroMode" role="status">—</p></div>
           <strong id="heroState">Memuat…</strong>
           <p id="heroCopy">Menghubungi perangkat…</p>
         </section>
-
         <section class="panel calendar-panel" aria-labelledby="dashHeatmapHeading">
           <div class="panel-head">
             <div><h2 id="dashHeatmapHeading">Kalender Deteksi</h2><p class="panel-sub" id="dashHeatSummary">Memuat kalender…</p></div>
             <a class="dash-link" href="#riwayat">Riwayat <span aria-hidden="true">↗</span></a>
           </div>
           <div class="heatmap">
-            <div class="hm-scroll">
-              <div class="hm-inner">
-                <div class="hm-months" id="dashHeatMonths" aria-hidden="true"></div>
-                <div class="hm-main">
-                  <div class="hm-weekdays" aria-hidden="true"><span>Sen</span><span></span><span>Rab</span><span></span><span>Jum</span><span></span><span></span></div>
-                  <div class="hm-grid" id="dashHeatGrid" role="img" aria-label="Deteksi per hari selama 24 minggu kalender" aria-describedby="dashHeatDate"></div>
-                </div>
+            <div class="hm-scroll"><div class="hm-inner">
+              <div class="hm-months" id="dashHeatMonths" aria-hidden="true"></div>
+              <div class="hm-main">
+                <div class="hm-weekdays" aria-hidden="true"><span>Sen</span><span></span><span>Rab</span><span></span><span>Jum</span><span></span><span></span></div>
+                <div class="hm-grid" id="dashHeatGrid" role="img" aria-label="Deteksi per hari selama 24 minggu kalender" aria-describedby="dashHeatDate"></div>
               </div>
-            </div>
+            </div></div>
             <div class="hm-foot">
               <span class="hint" id="dashHeatDate" aria-live="polite">Pilih tanggal untuk melihat jumlah deteksi</span>
-              <div class="hm-legend" aria-hidden="true">
-                <span>Sedikit</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>Banyak</span>
-              </div>
+              <div class="hm-legend" aria-hidden="true"><span>Sedikit</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>Banyak</span></div>
             </div>
           </div>
         </section>
-
         <section class="panel feed" aria-labelledby="nfcHeading">
-          <div class="panel-head">
-            <h2 id="nfcHeading">Akses Kartu NFC</h2>
-            <a class="dash-link nfc-link" href="#nfc">Semua <span aria-hidden="true">↗</span></a>
-          </div>
+          <div class="panel-head"><h2 id="nfcHeading">Akses Kartu NFC</h2><a class="dash-link nfc-link" href="#nfc">Semua <span aria-hidden="true">↗</span></a></div>
           <ul class="nfc-recent" id="nfcRecent" aria-label="Aktivitas NFC terbaru"></ul>
           <p class="hint" id="recentNfcStatus" role="status">Memuat aktivitas NFC…</p>
         </section>
-
         <section class="panel activity graph-panel" aria-labelledby="motionGraphHeading">
-          <div class="panel-head">
-            <h2 id="motionGraphHeading">Grafik Aktivitas Gerakan</h2>
-            <span class="graph-legend"><i class="dot pink"></i>Titik Deteksi</span>
-          </div>
+          <div class="panel-head"><h2 id="motionGraphHeading">Grafik Aktivitas Gerakan</h2><span class="graph-legend"><i class="dot pink"></i>Titik Deteksi</span></div>
           <div class="motion-bars" id="motionBars" role="img" aria-label="Memuat grafik aktivitas"><p class="chart-empty">Memuat grafik…</p></div>
         </section>
-
         <section class="panel tape" aria-label="Log kejadian">
           <div class="panel-head tape-head">
             <div><h2>Log Kejadian</h2><span class="panel-sub">Hari ini · WIB</span></div>
@@ -178,29 +125,18 @@
       </header>
       <div class="page-body">
         <section class="card heatmap-card" aria-label="Heatmap aktivitas per hari">
-          <div class="card-head">
-            <h2>Aktivitas Kontribusi</h2>
-            <span class="hint" id="hmSummary">Memuat aktivitas…</span>
-          </div>
+          <div class="card-head"><h2>Aktivitas Kontribusi</h2><span class="hint" id="hmSummary">Memuat aktivitas…</span></div>
           <div class="heatmap">
-            <div class="hm-scroll">
-              <div class="hm-inner">
-                <div class="hm-months" id="hmMonths" aria-hidden="true"></div>
-                <div class="hm-main">
-                  <div class="hm-weekdays" aria-hidden="true">
-                    <span>Sen</span><span></span><span>Rab</span><span></span><span>Jum</span><span></span><span></span>
-                  </div>
-                  <div class="hm-grid" id="hmGrid" role="img" aria-label="Heatmap deteksi gerakan setahun terakhir"></div>
-                </div>
+            <div class="hm-scroll"><div class="hm-inner">
+              <div class="hm-months" id="hmMonths" aria-hidden="true"></div>
+              <div class="hm-main">
+                <div class="hm-weekdays" aria-hidden="true"><span>Sen</span><span></span><span>Rab</span><span></span><span>Jum</span><span></span><span></span></div>
+                <div class="hm-grid" id="hmGrid" role="img" aria-label="Heatmap deteksi gerakan setahun terakhir"></div>
               </div>
-            </div>
+            </div></div>
             <div class="hm-foot">
               <span class="hint">Tingkat deteksi gerakan per hari</span>
-              <div class="hm-legend" aria-hidden="true">
-                <span>Sedikit</span>
-                <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
-                <span>Banyak</span>
-              </div>
+              <div class="hm-legend" aria-hidden="true"><span>Sedikit</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>Banyak</span></div>
             </div>
           </div>
         </section>
@@ -236,9 +172,7 @@
         </div>
       </header>
       <div class="page-body">
-        <div class="toolbar">
-          <span class="hint" id="nfcStatus" role="status">Memuat aktivitas NFC…</span>
-        </div>
+        <div class="toolbar"><span class="hint" id="nfcStatus" role="status">Memuat aktivitas NFC…</span></div>
         <section class="mini-stats" aria-label="Ringkasan akses NFC">
           <article class="mini-stat"><span class="label">Total akses</span><span class="value"><span id="nfcTotal">—</span><small>kali</small></span></article>
           <article class="mini-stat"><span class="label">Diterima</span><span class="value"><span id="nfcAllowed">—</span><small>kali</small></span></article>
@@ -253,6 +187,7 @@
       </div>
     </div>
 
+    <!-- Arsip -->
     <div class="view" id="arsip">
       <header class="page-head">
         <div><h1>Arsip Aktivitas</h1><p class="sub">Ringkasan harian gerakan sensor, siap disimpan dan diunduh sebagai CSV.</p></div>
@@ -284,10 +219,7 @@
           </aside>
           <section class="card cal-card" aria-label="Kalender aktivitas mingguan">
             <div class="cal-head">
-              <div>
-                <h2 id="calWeek">Memuat…</h2>
-                <p class="panel-sub">Total <span id="archiveWeekTotal">—</span> deteksi · WIB</p>
-              </div>
+              <div><h2 id="calWeek">Memuat…</h2><p class="panel-sub">Total <span id="archiveWeekTotal">—</span> deteksi · WIB</p></div>
               <div class="cal-controls">
                 <button class="btn sm ghost" id="calToday" type="button">Hari ini</button>
                 <button class="cal-nav" id="calPrev" type="button" aria-label="Minggu sebelumnya" title="Minggu sebelumnya">‹</button>
@@ -300,11 +232,7 @@
             </div>
             <div class="hm-foot cal-foot">
               <span class="hint" id="calHint">Memuat arsip…</span>
-              <div class="hm-legend" aria-hidden="true">
-                <span>Sedikit</span>
-                <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
-                <span>Banyak</span>
-              </div>
+              <div class="hm-legend" aria-hidden="true"><span>Sedikit</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>Banyak</span></div>
             </div>
           </section>
         </div>
@@ -318,83 +246,26 @@
         <div class="actions">
           <button class="btn ghost" id="reloadSettings">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg> Muat Ulang</button>
-          <button class="btn primary" id="saveSettings">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg> Simpan Nama</button>
         </div>
       </header>
       <div class="page-body">
         <div class="settings-grid">
           <div class="settings-col">
             <article class="card">
-              <div class="card-head">
-                <h2>Perangkat Sensor</h2>
-                <span class="tag offline">ESP32</span>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">ID Perangkat</div><div class="d">Label perangkat pada dashboard.</div></div>
-                <span class="setting-value" data-device-id>—</span>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Pin PIR</div><div class="d">GPIO yang terhubung ke sensor gerak.</div></div>
-                <span class="setting-value">GPIO 27</span>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Log terakhir</div><div class="d">Waktu ESP32 terakhir menulis ke Supabase.</div></div>
-                <span class="setting-value" id="deviceLastEvent">Memuat…</span>
-              </div>
-              <div style="padding-top:14px">
-                <label class="t" for="deviceName" style="display:block">Nama perangkat</label>
-                <input class="field" id="deviceName" type="text" value="PIR Motion Sensor" autocomplete="off">
-              </div>
-            </article>
-            <article class="card">
-              <h2>Preferensi Notifikasi Lokal</h2>
-              <div class="setting-row">
-                <div><div class="t">Notifikasi gerakan</div><div class="d">Preferensi untuk deteksi gerakan.</div></div>
-                <button class="switch" role="switch" aria-checked="true" aria-label="Notifikasi gerakan"></button>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Mode peringatan senyap</div><div class="d">Preferensi mode senyap.</div></div>
-                <button class="switch" role="switch" aria-checked="true" aria-label="Mode peringatan senyap"></button>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Log terminal otomatis (V5)</div><div class="d">Preferensi pencatatan terminal.</div></div>
-                <button class="switch" role="switch" aria-checked="true" aria-label="Log terminal otomatis"></button>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Notif kartu ditolak</div><div class="d">Preferensi untuk akses yang ditolak.</div></div>
-                <button class="switch" role="switch" aria-checked="false" aria-label="Notif kartu ditolak"></button>
-              </div>
+              <div class="card-head"><h2>Perangkat Sensor</h2><span class="tag offline">ESP32</span></div>
+              <div class="setting-row"><div><div class="t">ID Perangkat</div><div class="d">Label perangkat pada dashboard.</div></div><span class="setting-value" data-device-id>—</span></div>
+              <div class="setting-row"><div><div class="t">Pin PIR</div><div class="d">GPIO yang terhubung ke sensor gerak.</div></div><span class="setting-value">GPIO 27</span></div>
+              <div class="setting-row"><div><div class="t">Log terakhir</div><div class="d">Waktu ESP32 terakhir menulis ke Supabase.</div></div><span class="setting-value" id="deviceLastEvent">Memuat…</span></div>
             </article>
           </div>
           <div class="settings-col">
             <article class="card">
-              <div class="card-head">
-                <h2>Koneksi Supabase</h2>
-                <span class="tag offline" id="connectionState" role="status">Memuat…</span>
-              </div>
+              <div class="card-head"><h2>Koneksi Supabase</h2><span class="tag offline" id="connectionState" role="status">Memuat…</span></div>
               <div class="conn" style="margin-top:12px"><span class="dot gray"></span>Target koneksi: <b style="color:var(--ink)">Supabase</b></div>
-              <div class="setting-row">
-                <div><div class="t">Project URL</div></div>
-                <span class="setting-value trunc" id="projectHost">—</span>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Muat ulang data</div><div class="d">Jeda pembaruan dashboard.</div></div>
-                <span class="setting-value">5 detik</span>
-              </div>
-              <div class="setting-row">
-                <div><div class="t">Tabel sumber</div></div>
-                <span class="setting-value">iot_logs</span>
-              </div>
+              <div class="setting-row"><div><div class="t">Project URL</div></div><span class="setting-value trunc" id="projectHost">—</span></div>
+              <div class="setting-row"><div><div class="t">Muat ulang data</div><div class="d">Jeda pembaruan dashboard.</div></div><span class="setting-value">5 detik</span></div>
+              <div class="setting-row"><div><div class="t">Tabel sumber</div></div><span class="setting-value">iot_logs</span></div>
               <button class="btn ghost" id="testConnection" style="margin-top:14px;justify-content:center">Tes Koneksi</button>
-            </article>
-            <article class="card">
-              <h2>Data &amp; Reset</h2>
-              <div class="setting-row">
-                <div><div class="t">Reset hitungan (V6)</div><div class="d">Reset perangkat belum tersedia melalui Supabase.</div></div>
-                <button class="btn primary sm" id="resetCounter" disabled>Reset</button>
-              </div>
-              <p class="hint" style="margin-top:12px">Preferensi di halaman ini berlaku lokal di browser.</p>
             </article>
           </div>
         </div>
@@ -404,6 +275,8 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="dashboard.js"></script>
+<script src="dashboard-log.js"></script>
+<script src="archive.js"></script>
 <script src="pages.js"></script>
 </body>
 </html>

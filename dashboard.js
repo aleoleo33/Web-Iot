@@ -2,12 +2,10 @@ function initDashboard() {
   const hourFmt = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false,
   });
-
   const range = $("trackerRange");
   const plot = $("bars");
   let readings = [];
   let updatedAt;
-
   function renderGraph() {
     if (!updatedAt) return;
     const recent = range.value === "30m";
@@ -35,7 +33,6 @@ function initDashboard() {
       plot.innerHTML = `<p class="chart-empty">${empty}</p>`;
       return;
     }
-
     const details = labels.map((label, i) => `${label} WIB: ${number(counts[i])} deteksi`);
     plot.ariaLabel = details.join(", ");
     const points = counts.map((count, i) => `${positions[i] * 600},${100 - count * 100 / scale}`).join(" ");
@@ -47,12 +44,10 @@ function initDashboard() {
       <div class="tracker-hover" aria-hidden="true">${details.map(detail => `<span title="${detail}"></span>`).join("")}</div>`;
   }
   range.addEventListener("change", renderGraph);
-
   const motionGapMs = 6000;
   const motionHoldMs = 4000;
   const motionActiveMs = 10000;
   const motionPlot = $("motionBars");
-
   function burstMs(times) {
     let best = 0;
     let start = 0;
@@ -64,7 +59,6 @@ function initDashboard() {
     }
     return best;
   }
-
   function renderActivityGraph() {
     if (!updatedAt) return;
     const slots = 7;
@@ -103,14 +97,12 @@ function initDashboard() {
       </div>`;
     }).join("");
   }
-
   function renderMotion(motion, now) {
     const active = Boolean(motion) && now - Date.parse(motion.created_at) <= motionActiveMs;
     $("motionCard").classList.toggle("is-active", active);
     $("motionLevel").textContent = active ? "HIGH" : "LOW";
     $("motionMeta").textContent = (active ? "Aktif" : "Standby") + " · GPIO 13";
   }
-
   function formatUptime(ms) {
     const m = Math.max(0, Math.floor(ms / 60000));
     const d = Math.floor(m / 1440);
@@ -120,7 +112,6 @@ function initDashboard() {
     if (h) return h + "j " + min + "m";
     return min + "m";
   }
-
   function renderDevice(event, boot, now) {
     const rssiEl = $("deviceRssi");
     const rssiSub = $("deviceRssiSub");
@@ -146,7 +137,6 @@ function initDashboard() {
       uptimeSub.textContent = "Belum ada log mulai";
     }
   }
-
   const heatGrid = $("dashHeatGrid");
   const heatSummary = $("dashHeatSummary");
   const heatDate = $("dashHeatDate");
@@ -155,7 +145,6 @@ function initDashboard() {
   let heatCount;
   let heatHistory;
   let selectedCell = -1;
-
   function selectHeatCell(index) {
     const cell = heatGrid.children[index];
     if (!cell?.title) return;
@@ -177,7 +166,6 @@ function initDashboard() {
     else selectHeatCell(selectedCell + moves[event.key]);
     heatGrid.children[selectedCell]?.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
-
   async function updateHeatmap(day, today) {
     try {
       const newDay = heatDay !== day;
@@ -208,7 +196,6 @@ function initDashboard() {
       heatSummary.textContent = heatHistory ? "Menampilkan kalender terakhir." : "Kalender belum bisa dimuat.";
     }
   }
-
   const dateFmt = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric",
   });
@@ -219,7 +206,6 @@ function initDashboard() {
     $("lastTriggered").textContent = time ? timeFmt.format(time) : "—";
     $("motionDate").textContent = time ? dateFmt.format(time) + " · WIB" : "Belum ada gerakan";
   }
-
   const hero = $("heroStatus");
   const heroMode = $("heroMode");
   const heroState = $("heroState");
@@ -228,7 +214,6 @@ function initDashboard() {
     timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
   });
   let dataUpdated = null;
-
   function renderHero(mode) {
     const label = data.modeLabel(mode);
     if (heroMode.textContent !== label) heroMode.textContent = label;
@@ -247,7 +232,6 @@ function initDashboard() {
       heroCopy.textContent = "Belum ada log keamanan.";
     }
   }
-
   async function load() {
     const date = Date.now();
     const start = Math.floor(date / HOUR) * HOUR - 6 * HOUR;
@@ -260,7 +244,6 @@ function initDashboard() {
       data.motions(data.since(start)),
       data.latest({ event_type: "eq.SYSTEM_START" }),
     ]);
-
     renderSummary(total, today, lastMotion);
     renderHero(latestEvent?.system_state);
     renderMotion(lastMotion, date);
@@ -276,7 +259,6 @@ function initDashboard() {
     renderActivityGraph();
     await updateHeatmap(day, today);
   }
-
   data.monitor(load, (error) => {
     console.warn("[dashboard]", error);
     $("onlineBadge").textContent = "Gagal memuat";
@@ -294,88 +276,7 @@ function initDashboard() {
       $("motionBars").innerHTML = '<p class="chart-empty">Grafik belum tersedia.</p>';
     }
   });
-
-  let logDay;
-  let logSnapshot;
-  let logEvents = [];
-  let filteredLogs = [];
-  let logType = "all";
-  let logError = false;
-
-  function renderLog() {
-    if (logDay === undefined) return;
-    filteredLogs = logType === "all" ? logEvents : logEvents.filter((event) => event.event_type === logType);
-    const lines = filteredLogs.slice(0, 16).map((event) => {
-      const line = document.createElement("p");
-      line.className = "log-row";
-      const time = document.createElement("time");
-      time.className = "log-time";
-      time.dateTime = event.created_at;
-      time.title = data.timestamp(event.created_at) + " WIB";
-      time.textContent = timeFmt.format(new Date(event.created_at)).replaceAll(":", ".");
-      const label = document.createElement("span");
-      line.dataset.type = event.event_type;
-      label.className = "log-event" + (event.event_type === "ACCESS_DENIED" ? " is-alert" : "");
-      label.textContent = data.eventLabel(event.event_type);
-      const mode = document.createElement("span");
-      mode.className = "log-mode";
-      mode.textContent = data.modeLabel(event.system_state);
-      line.append(time, label, mode);
-      return line;
-    });
-    if (!lines.length) {
-      const empty = document.createElement("p");
-      empty.className = "log-empty";
-      empty.textContent = "tidak ada kejadian untuk filter ini";
-      lines.push(empty);
-    }
-    $("log").replaceChildren(...lines);
-    $("exportCsv").disabled = filteredLogs.length === 0;
-    $("exportCsv").title = filteredLogs.length ? "Ekspor log sesuai filter aktif" : "Belum ada log untuk diekspor";
-    const detail = filteredLogs.length
-      ? `${number(Math.min(16, filteredLogs.length))} dari ${number(filteredLogs.length)} log. CSV mencakup semua hasil filter.`
-      : "";
-    const message = logError
-      ? "Koneksi terputus. Menampilkan log terakhir yang dimuat." + (detail ? " " + detail : "")
-      : detail;
-    $("logStatus").textContent = message;
-    $("logStatus").hidden = !message;
-  }
-
-  const logButtons = bindFilters($("logFilters"), ({ event }) => {
-    if (logType === event) return;
-    logType = event;
-    renderLog();
-  });
-
-  $("exportCsv").addEventListener("click", () => data.exportEvents(`aegis-log-${logDay}.csv`, filteredLogs));
-  data.monitor(async () => {
-    const now = Date.now();
-    const day = data.jakartaDay(now);
-    const events = await data.logs(data.since(data.dayStart(now)));
-    const snapshot = JSON.stringify(events);
-    const recovered = logError;
-    logError = false;
-    if (day === logDay && snapshot === logSnapshot && !recovered) return;
-    logDay = day;
-    logSnapshot = snapshot;
-    logEvents = events.sort(data.newestFirst);
-    const counts = countBy(logEvents, (event) => event.event_type);
-    logButtons.forEach((button) => {
-      const type = button.dataset.event;
-      button.querySelector("span").textContent = number(type === "all" ? logEvents.length : (counts.get(type) || 0));
-    });
-    renderLog();
-  }, (error) => {
-    console.warn("[dashboard log]", error);
-    if (logError) return;
-    logError = true;
-    if (logDay === undefined) {
-      $("logStatus").hidden = false;
-      $("logStatus").textContent = "Log Supabase belum bisa dimuat. Mencoba lagi…";
-    } else renderLog();
-  });
-
+  initDashboardLog(timeFmt);
   monitorNfc(3, $("recentNfcStatus"), (events) => {
     const rows = events.map((event) => {
       const row = document.createElement("li");

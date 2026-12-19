@@ -1,7 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const number = (value) => value.toLocaleString("id-ID");
 const HOUR = 3600000;
-
 const store = {
   get(key) {
     try {
@@ -19,7 +18,6 @@ const store = {
     }
   },
 };
-
 function initNavigation() {
   const rail = $("rail");
   const link = (page, label, icon, extra = "") => `
@@ -63,15 +61,12 @@ function initNavigation() {
     store.set("railOpen", Number(open));
   });
 }
-
 initNavigation();
-
 const refreshers = new Map();
 function refreshPage() {
   if (document.hidden) return;
   for (const refresh of refreshers.get($("rail").dataset.page)) refresh();
 }
-
 (() => {
   const table = `${window.SUPABASE_URL}/rest/v1/iot_logs`;
   const fields = "*";
@@ -106,7 +101,6 @@ function refreshPage() {
     timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium",
   });
   const timestamp = (value) => dateTime.format(new Date(value));
-
   async function request(params, { count = false } = {}) {
     const headers = { apikey: window.SUPABASE_ANON_KEY };
     if (count) headers.Prefer = "count=exact";
@@ -119,13 +113,11 @@ function refreshPage() {
     if (!Number.isSafeInteger(total)) throw new Error("Jumlah log Supabase tidak tersedia");
     return total;
   }
-
   const latest = (filters = {}, limit = 1) => request({
     select: fields, ...filters, order: "created_at.desc,id.desc", limit,
   });
   const latestNfc = (limit) => latest({ event_type: "in.(MODE_CHANGED,ACCESS_DENIED)", uid: "not.in.(BLYNK_APP,-)" }, limit);
   const countMotion = (filters = {}) => request({ select: "id", ...motion, ...filters, limit: 1 }, { count: true });
-
   async function logs(filters = {}) {
     const rows = [];
     let after = {};
@@ -138,7 +130,6 @@ function refreshPage() {
     return rows;
   }
   const motions = (filters = {}) => logs({ ...motion, ...filters });
-
   function monitor(load, onError) {
     let current;
     function refresh() {
@@ -148,7 +139,6 @@ function refreshPage() {
     refreshers.get($("rail").dataset.page).push(refresh);
     return refresh;
   }
-
   function downloadCsv(name, rows) {
     const csv = rows.map((row) => row.map((cell) => {
       const text = String(cell);
@@ -162,21 +152,17 @@ function refreshPage() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-
   function exportEvents(name, events) {
     downloadCsv(name, [["waktu_iso", "kejadian", "mode"], ...events.map((event) => [
       event.created_at, eventLabel(event.event_type), modeLabel(event.system_state),
     ])]);
   }
-
   window.liveData = {
     day, dayStart, weekStart, jakartaDay, since, newestFirst, motion, latest, latestNfc,
-    countMotion, logs, motions, monitor, eventLabel, cardLabel, modeLabel, modeClass, timestamp, exportEvents,
+    countMotion, logs, motions, monitor, eventLabel, cardLabel, modeLabel, modeClass, timestamp, exportEvents, levelFor,
   };
 })();
-
 const data = window.liveData;
-
 function toast(message) {
   const el = $("toast");
   if (!el) return;
@@ -185,14 +171,12 @@ function toast(message) {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove("show"), 1800);
 }
-
 function modeBadge(mode) {
   const label = document.createElement("span");
   label.className = data.modeClass(mode);
   label.textContent = data.modeLabel(mode);
   return label;
 }
-
 function accessBadge(event) {
   const denied = event.event_type === "ACCESS_DENIED";
   const result = document.createElement("span");
@@ -200,7 +184,6 @@ function accessBadge(event) {
   result.textContent = denied ? "Ditolak" : "Diterima";
   return result;
 }
-
 function cardCell(event) {
   const wrap = document.createElement("span");
   wrap.className = "card-cell";
@@ -216,7 +199,6 @@ function cardCell(event) {
   }
   return wrap;
 }
-
 function renderEventTable(body, events, eventCell, emptyMessage, extraCells = []) {
   const rows = document.createDocumentFragment();
   for (const event of events) {
@@ -237,28 +219,22 @@ function renderEventTable(body, events, eventCell, emptyMessage, extraCells = []
   }
   body.replaceChildren(rows);
 }
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const fullFmt = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric",
 });
-
 function levelFor(n) {
   return n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4;
 }
-
 function renderHeatmap(grid, monthLabels, counts, today, weeks) {
   const start = data.weekStart(today, weeks - 1);
   const cells = document.createDocumentFragment();
   const months = document.createDocumentFragment();
   let total = 0;
-
   for (let w = 0; w < weeks; w++) {
     const weekStart = start + w * 7 * data.day;
-
     const monthCell = document.createElement("span");
     months.appendChild(monthCell);
-
     for (let d = 0; d < 7; d++) {
       const date = weekStart + d * data.day;
       const key = data.jakartaDay(date);
@@ -266,26 +242,22 @@ function renderHeatmap(grid, monthLabels, counts, today, weeks) {
       const cell = document.createElement("span");
       cell.className = "hm-cell";
       cells.appendChild(cell);
-
       if (date > today) {
         cell.style.visibility = "hidden";
         continue;
       }
-
       const count = counts.get(key) || 0;
       total += count;
       cell.dataset.level = String(levelFor(count));
       cell.title = fullFmt.format(date) + " \u00b7 " + count + " deteksi";
     }
   }
-
   grid.replaceChildren(cells);
   monthLabels.replaceChildren(months);
   grid.tabIndex = 0;
   grid.setAttribute("aria-label", "Deteksi gerakan selama " + weeks + " minggu kalender, total " + number(total) + " deteksi.");
   return total;
 }
-
 function countBy(rows, keyFor) {
   const counts = new Map();
   for (const row of rows) {
@@ -294,7 +266,6 @@ function countBy(rows, keyFor) {
   }
   return counts;
 }
-
 function bindFilters(container, onSelect) {
   const buttons = container.querySelectorAll("button.filter-btn");
   buttons.forEach((button) => button.addEventListener("click", () => {
@@ -303,7 +274,6 @@ function bindFilters(container, onSelect) {
   }));
   return buttons;
 }
-
 function monitorNfc(limit, status, render, statusText, onError) {
   let rendered;
   return data.monitor(async () => {
