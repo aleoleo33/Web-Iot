@@ -74,7 +74,7 @@ function refreshPage() {
 
 (() => {
   const table = `${window.SUPABASE_URL}/rest/v1/iot_logs`;
-  const fields = "id,created_at,event_type,system_state";
+  const fields = "*";
   const motion = { event_type: "eq.MOTION_DETECTED" };
   const day = 86400000;
   const offset = 7 * HOUR;
@@ -93,6 +93,12 @@ function refreshPage() {
     ACCESS_DENIED: "Akses ditolak",
   };
   const eventLabel = (type) => Object.hasOwn(eventLabels, type) ? eventLabels[type] : type;
+  const cardLabels = {
+    "10AC485C": "Kartu Utama",
+    "715277E7": "Kartu Cadangan",
+    "9F3B120A": "Kartu Asing",
+  };
+  const cardLabel = (uid) => Object.hasOwn(cardLabels, uid) ? cardLabels[uid] : uid ? "Kartu tak dikenal" : "—";
   const modeLabel = (mode) => mode === "ARMED" || mode === "DISARMED" ? mode : "—";
   const modeClass = (mode) =>
     "mode-text" + (mode === "ARMED" ? " is-armed" : mode === "DISARMED" ? " is-disarmed" : "");
@@ -165,7 +171,7 @@ function refreshPage() {
 
   window.liveData = {
     day, dayStart, weekStart, jakartaDay, since, newestFirst, motion, latest, latestNfc,
-    countMotion, logs, motions, monitor, eventLabel, modeLabel, modeClass, timestamp, exportEvents,
+    countMotion, logs, motions, monitor, eventLabel, cardLabel, modeLabel, modeClass, timestamp, exportEvents,
   };
 })();
 
@@ -195,11 +201,28 @@ function accessBadge(event) {
   return result;
 }
 
-function renderEventTable(body, events, eventCell, emptyMessage) {
+function cardCell(event) {
+  const wrap = document.createElement("span");
+  wrap.className = "card-cell";
+  const name = document.createElement("span");
+  name.className = "card-name";
+  name.textContent = data.cardLabel(event.uid);
+  wrap.append(name);
+  if (event.uid) {
+    const uid = document.createElement("span");
+    uid.className = "card-uid";
+    uid.textContent = event.uid;
+    wrap.append(uid);
+  }
+  return wrap;
+}
+
+function renderEventTable(body, events, eventCell, emptyMessage, extraCells = []) {
   const rows = document.createDocumentFragment();
   for (const event of events) {
     const row = document.createElement("tr");
     row.insertCell().textContent = data.timestamp(event.created_at);
+    for (const cell of extraCells) row.insertCell().append(cell(event));
     row.insertCell().append(eventCell(event));
     row.insertCell().append(modeBadge(event.system_state));
     rows.append(row);
@@ -207,7 +230,7 @@ function renderEventTable(body, events, eventCell, emptyMessage) {
   if (!events.length) {
     const row = document.createElement("tr");
     const cell = row.insertCell();
-    cell.colSpan = 3;
+    cell.colSpan = 3 + extraCells.length;
     cell.className = "muted";
     cell.textContent = emptyMessage;
     rows.append(row);

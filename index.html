@@ -44,9 +44,42 @@
         <article class="panel"><h2>Deteksi hari ini</h2><strong id="todayCount">—</strong><p>Sejak 00.00 WIB</p></article>
         <article class="panel"><h2>Total deteksi</h2><strong id="totalDeteksi">—</strong><p>Semua gerakan terekam</p></article>
         <article class="panel"><h2>Gerakan terakhir</h2><strong id="lastTriggered">—</strong><p id="motionDate">WIB</p></article>
-        <div class="panel sensor-panel" aria-hidden="true">
-          <img class="sensor-art" src="images/sensor-illustration.webp" alt="" width="210" height="210">
-        </div>
+      </section>
+
+      <section class="sensor-grid" aria-label="Kontrol sensor">
+        <article class="panel motion-card" id="motionCard">
+          <h2>Motion Sensor</h2>
+          <div class="motion-gauge">
+            <div class="gauge-wrap">
+              <svg viewBox="0 0 160 100" aria-hidden="true">
+                <path class="gauge-track" pathLength="100" d="M24 88 A56 56 0 0 1 136 88"/>
+                <path class="gauge-value" pathLength="100" d="M24 88 A56 56 0 0 1 136 88"/>
+              </svg>
+              <strong id="motionLevel">—</strong>
+            </div>
+            <p id="motionMeta">Menunggu data sensor…</p>
+          </div>
+          <div class="motion-legend">
+            <span><i class="dot pink"></i>HIGH (Aktif)</span>
+            <span><i class="dot gray"></i>LOW (Diam)</span>
+          </div>
+        </article>
+        <article class="panel device-panel" aria-label="Status perangkat">
+          <h2>Perangkat</h2>
+          <p class="panel-sub">ESP32 · Wi-Fi</p>
+          <div class="device-metrics">
+            <div class="device-metric">
+              <span class="label">Sinyal Wi-Fi (RSSI)</span>
+              <strong id="deviceRssi">—</strong>
+              <span class="device-sub" id="deviceRssiSub">Belum ada data</span>
+            </div>
+            <div class="device-metric">
+              <span class="label">Uptime perangkat</span>
+              <strong id="deviceUptime">—</strong>
+              <span class="device-sub" id="deviceUptimeSub">Belum ada log mulai</span>
+            </div>
+          </div>
+        </article>
       </section>
 
       <div class="dash-grid">
@@ -105,6 +138,14 @@
           </div>
           <ul class="nfc-recent" id="nfcRecent" aria-label="Aktivitas NFC terbaru"></ul>
           <p class="hint" id="recentNfcStatus" role="status">Memuat aktivitas NFC…</p>
+        </section>
+
+        <section class="panel activity graph-panel" aria-labelledby="motionGraphHeading">
+          <div class="panel-head">
+            <h2 id="motionGraphHeading">Grafik Aktivitas Gerakan</h2>
+            <span class="graph-legend"><i class="dot pink"></i>Titik Deteksi</span>
+          </div>
+          <div class="motion-bars" id="motionBars" role="img" aria-label="Memuat grafik aktivitas"><p class="chart-empty">Memuat grafik…</p></div>
         </section>
 
         <section class="panel tape" aria-label="Log kejadian">
@@ -198,16 +239,20 @@
         <div class="toolbar">
           <span class="hint" id="nfcStatus" role="status">Memuat aktivitas NFC…</span>
         </div>
-        <section class="table-card" aria-label="Log akses NFC">
+        <section class="mini-stats" aria-label="Ringkasan akses NFC">
+          <article class="mini-stat"><span class="label">Total akses</span><span class="value"><span id="nfcTotal">—</span><small>kali</small></span></article>
+          <article class="mini-stat"><span class="label">Diterima</span><span class="value"><span id="nfcAllowed">—</span><small>kali</small></span></article>
+          <article class="mini-stat"><span class="label">Ditolak</span><span class="value"><span id="nfcDenied" class="pink-text">—</span><small>kali</small></span></article>
+        </section>
+        <section class="table-card nfc-table-card" aria-label="Log akses NFC">
           <table class="data-table">
-            <thead><tr><th scope="col">Waktu (WIB)</th><th scope="col">Hasil akses</th><th scope="col">Mode keamanan</th></tr></thead>
-            <tbody id="nfcBody"><tr><td colspan="3" class="muted">Memuat log…</td></tr></tbody>
+            <thead><tr><th scope="col">Waktu (WIB)</th><th scope="col">Kartu</th><th scope="col">Hasil akses</th><th scope="col">Mode keamanan</th></tr></thead>
+            <tbody id="nfcBody"><tr><td colspan="4" class="muted">Memuat log…</td></tr></tbody>
           </table>
         </section>
       </div>
     </div>
 
-    <!-- Arsip -->
     <div class="view" id="arsip">
       <header class="page-head">
         <div><h1>Arsip Aktivitas</h1><p class="sub">Ringkasan harian gerakan sensor, siap disimpan dan diunduh sebagai CSV.</p></div>
@@ -219,42 +264,50 @@
         </div>
       </header>
       <div class="page-body">
-        <section class="card cal-card" aria-label="Kalender aktivitas mingguan">
-          <div class="card-head">
-            <div>
-              <h2>Kalender Aktivitas</h2>
-              <p class="cal-week" id="calWeek">Memuat…</p>
+        <div class="cal-layout">
+          <aside class="cal-side">
+            <section class="card mini-month" aria-label="Kalender bulanan">
+              <div class="mini-head">
+                <h2 id="miniMonthLabel">Memuat…</h2>
+                <div class="cal-controls">
+                  <button class="cal-nav" id="miniPrev" type="button" aria-label="Bulan sebelumnya" title="Bulan sebelumnya">‹</button>
+                  <button class="cal-nav" id="miniNext" type="button" aria-label="Bulan berikutnya" title="Bulan berikutnya">›</button>
+                </div>
+              </div>
+              <div class="mini-weekdays" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+              <div class="mini-grid" id="miniGrid"></div>
+            </section>
+            <section class="card day-summary" aria-label="Ringkasan harian">
+              <h2>Ringkasan Harian</h2>
+              <ul class="cal-list" id="calDays"></ul>
+            </section>
+          </aside>
+          <section class="card cal-card" aria-label="Kalender aktivitas mingguan">
+            <div class="cal-head">
+              <div>
+                <h2 id="calWeek">Memuat…</h2>
+                <p class="panel-sub">Total <span id="archiveWeekTotal">—</span> deteksi · WIB</p>
+              </div>
+              <div class="cal-controls">
+                <button class="btn sm ghost" id="calToday" type="button">Hari ini</button>
+                <button class="cal-nav" id="calPrev" type="button" aria-label="Minggu sebelumnya" title="Minggu sebelumnya">‹</button>
+                <button class="cal-nav" id="calNext" type="button" aria-label="Minggu berikutnya" title="Minggu berikutnya" disabled>›</button>
+              </div>
             </div>
-            <div class="cal-controls">
-              <button class="cal-nav" id="calPrev" aria-label="Minggu sebelumnya" title="Minggu sebelumnya">‹</button>
-              <button class="cal-nav" id="calNext" aria-label="Minggu berikutnya" title="Minggu berikutnya" disabled>›</button>
+            <div class="cal-scroll">
+              <div class="cal-days" id="weekDays" aria-hidden="true"></div>
+              <div class="cal-body" id="calBody"></div>
             </div>
-          </div>
-          <div class="cal" id="cal">
-            <div class="cal-days" id="calDays"></div>
-            <div class="cal-body" id="calBody" role="img" aria-label="Kalender deteksi mingguan"></div>
-          </div>
-          <div class="hm-foot" style="margin-top:12px">
-            <span class="hint" id="calHint">Tingkat deteksi per jam</span>
-            <div class="hm-legend" aria-hidden="true">
-              <span>Sedikit</span>
-              <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
-              <span>Banyak</span>
+            <div class="hm-foot cal-foot">
+              <span class="hint" id="calHint">Memuat arsip…</span>
+              <div class="hm-legend" aria-hidden="true">
+                <span>Sedikit</span>
+                <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
+                <span>Banyak</span>
+              </div>
             </div>
-          </div>
-        </section>
-        <section class="card">
-          <div class="archive-note">
-            <div>
-              <h2>Arsip Log Lengkap</h2>
-              <p class="sub" style="margin-top:8px;max-width:60ch">Semua kejadian gerakan tersimpan otomatis. Unduh deteksi dari minggu yang sedang ditampilkan.</p>
-            </div>
-            <button class="btn primary" id="exportArchiveBottom" disabled>Unduh Minggu Terpilih (CSV)</button>
-          </div>
-          <div class="status-line" style="padding-top:14px">
-            <span class="dot pink"></span><span><span id="archiveWeekTotal">—</span> deteksi pada minggu terpilih</span>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </div>
 

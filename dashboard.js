@@ -48,6 +48,105 @@ function initDashboard() {
   }
   range.addEventListener("change", renderGraph);
 
+  const motionGapMs = 6000;
+  const motionHoldMs = 4000;
+  const motionActiveMs = 10000;
+  const motionPlot = $("motionBars");
+
+  function burstMs(times) {
+    let best = 0;
+    let start = 0;
+    for (let i = 1; i <= times.length; i++) {
+      if (i === times.length || times[i] - times[i - 1] > motionGapMs) {
+        if (i - start > 1) best = Math.max(best, times[i - 1] - times[start] + motionHoldMs);
+        start = i;
+      }
+    }
+    return best;
+  }
+
+  function renderActivityGraph() {
+    if (!updatedAt) return;
+    const slots = 7;
+    const end = Math.floor(updatedAt / HOUR) * HOUR;
+    const start = end - (slots - 1) * HOUR;
+    const events = Array.from({ length: slots }, () => []);
+    for (const { created_at } of readings) {
+      const slot = Math.floor((Date.parse(created_at) - start) / HOUR);
+      if (slot >= 0 && slot < slots) events[slot].push(Date.parse(created_at));
+    }
+    events.forEach((times) => times.sort((a, b) => a - b));
+    const counts = events.map((times) => times.length);
+    const max = Math.max(1, ...counts);
+    const details = events.map((times, i) => {
+      const label = hourFmt.format(start + i * HOUR);
+      const dur = burstMs(times);
+      return `${label} WIB: ${number(times.length)} deteksi` + (dur ? `, ${Math.round(dur / 1000)} detik` : "");
+    });
+    motionPlot.ariaLabel = counts.some(Boolean)
+      ? details.join(", ")
+      : "Tidak ada gerakan dalam 7 jam terakhir.";
+    motionPlot.innerHTML = events.map((times, i) => {
+      const count = counts[i];
+      const now = i === slots - 1;
+      const label = now ? hourFmt.format(updatedAt) : hourFmt.format(start + i * HOUR);
+      const dur = burstMs(times);
+      const height = count ? Math.max(16, Math.round(count / max * 96)) : 58;
+      const cls = count ? "bar is-on" : "bar is-empty";
+      return `<div class="bar-slot${now ? " is-now" : ""}" title="${details[i]}">
+        <div class="bar-track">
+          ${dur ? `<span class="bar-pill">${Math.round(dur / 1000)} dtk</span>` : ""}
+          ${count ? '<i class="bar-dot"></i>' : ""}
+          <div class="${cls}" style="height:${height}px"></div>
+        </div>
+        <span class="bar-label">${label}</span>
+      </div>`;
+    }).join("");
+  }
+
+  function renderMotion(motion, now) {
+    const active = Boolean(motion) && now - Date.parse(motion.created_at) <= motionActiveMs;
+    $("motionCard").classList.toggle("is-active", active);
+    $("motionLevel").textContent = active ? "HIGH" : "LOW";
+    $("motionMeta").textContent = (active ? "Aktif" : "Standby") + " · GPIO 13";
+  }
+
+  function formatUptime(ms) {
+    const m = Math.max(0, Math.floor(ms / 60000));
+    const d = Math.floor(m / 1440);
+    const h = Math.floor((m % 1440) / 60);
+    const min = m % 60;
+    if (d) return d + "h " + h + "j " + min + "m";
+    if (h) return h + "j " + min + "m";
+    return min + "m";
+  }
+
+  function renderDevice(event, boot, now) {
+    const rssiEl = $("deviceRssi");
+    const rssiSub = $("deviceRssiSub");
+    const rssi = event?.rssi;
+    if (typeof rssi === "number" && Number.isFinite(rssi)) {
+      const quality = rssi >= -60 ? "Kuat" : rssi >= -70 ? "Cukup" : rssi >= -80 ? "Lemah" : "Sangat lemah";
+      rssiEl.textContent = rssi + " dBm · " + quality;
+      rssiEl.classList.toggle("is-weak", rssi < -75);
+      rssiSub.textContent = "Dilaporkan " + timeFmt.format(new Date(event.created_at)).slice(0, 5) + " WIB";
+    } else {
+      rssiEl.textContent = "—";
+      rssiEl.classList.remove("is-weak");
+      rssiSub.textContent = "Belum dilaporkan ESP32";
+    }
+    const uptimeEl = $("deviceUptime");
+    const uptimeSub = $("deviceUptimeSub");
+    const bootAt = boot && Date.parse(boot.created_at);
+    if (bootAt) {
+      uptimeEl.textContent = "Aktif " + formatUptime(now - bootAt);
+      uptimeSub.textContent = "Sejak " + dateFmt.format(bootAt) + " · " + timeFmt.format(bootAt).slice(0, 5) + " WIB";
+    } else {
+      uptimeEl.textContent = "—";
+      uptimeSub.textContent = "Belum ada log mulai";
+    }
+  }
+
   const heatGrid = $("dashHeatGrid");
   const heatSummary = $("dashHeatSummary");
   const heatDate = $("dashHeatDate");
@@ -153,16 +252,19 @@ function initDashboard() {
     const date = Date.now();
     const start = Math.floor(date / HOUR) * HOUR - 6 * HOUR;
     const day = data.dayStart(date);
-    const [[latestEvent], [lastMotion], total, today, recentMotions] = await Promise.all([
+    const [[latestEvent], [lastMotion], total, today, recentMotions, [bootEvent]] = await Promise.all([
       data.latest(),
       data.latest(data.motion),
       data.countMotion(),
       data.countMotion(data.since(day)),
       data.motions(data.since(start)),
+      data.latest({ event_type: "eq.SYSTEM_START" }),
     ]);
 
     renderSummary(total, today, lastMotion);
     renderHero(latestEvent?.system_state);
+    renderMotion(lastMotion, date);
+    renderDevice(latestEvent, bootEvent, date);
     $("onlineBadge").textContent = "Terhubung";
     $("onlineBadge").classList.replace("offline", "lime");
     $("staleBanner").hidden = true;
@@ -171,6 +273,7 @@ function initDashboard() {
     readings = recentMotions;
     updatedAt = date;
     renderGraph();
+    renderActivityGraph();
     await updateHeatmap(day, today);
   }
 
@@ -188,6 +291,7 @@ function initDashboard() {
       heroState.textContent = "Status belum tersedia";
       heroCopy.textContent = "Mencoba menyambung lagi…";
       $("bars").innerHTML = '<p class="chart-empty">Grafik belum tersedia.</p>';
+      $("motionBars").innerHTML = '<p class="chart-empty">Grafik belum tersedia.</p>';
     }
   });
 

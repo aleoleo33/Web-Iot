@@ -96,7 +96,11 @@ function initNfc() {
   const body = $("nfcBody");
   const status = $("nfcStatus");
   const refresh = monitorNfc(100, status, (events) => {
-    renderEventTable(body, events, accessBadge, "Belum ada aktivitas NFC yang tercatat.");
+    renderEventTable(body, events, accessBadge, "Belum ada aktivitas NFC yang tercatat.", [cardCell]);
+    const denied = events.filter((event) => event.event_type === "ACCESS_DENIED").length;
+    $("nfcTotal").textContent = number(events.length);
+    $("nfcAllowed").textContent = number(events.length - denied);
+    $("nfcDenied").textContent = number(denied);
   }, (count) => count ? `${count} aktivitas terbaru · WIB` : "0 aktivitas NFC", (error, firstLoad) => {
     console.warn("[nfc]", error);
     if (firstLoad) body.rows[0].cells[0].textContent = "Log NFC belum bisa dimuat.";
@@ -107,14 +111,20 @@ function initNfc() {
 
 function initArchive() {
   const WD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+  const FULL_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
   const pad = (n) => String(n).padStart(2, "0");
   const dayKey = data.jakartaDay;
   const weekStartMs = (offset) => data.weekStart(Date.now(), offset);
+  const monthOf = (ms) => {
+    const d = new Date(dayKey(ms));
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
+  };
 
   let weekOffset = 0;
   let loadedWeek = null;
   let byDay = new Map();
+  let miniMonth = monthOf(weekStartMs(0));
 
   function level(n) {
     return n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4;
@@ -125,8 +135,8 @@ function initArchive() {
     for (let i = 0; i < 7; i++) {
       const ms = start + i * data.day;
       const key = dayKey(ms);
-      const name = WD[i] + " " + new Date(key).getUTCDate();
-      map.set(key, { name, key, hours: Array(24).fill(0), rows: [] });
+      const d = new Date(key);
+      map.set(key, { key, name: WD[i], dayNum: d.getUTCDate(), hours: Array(24).fill(0), rows: [] });
     }
     return map;
   }
@@ -139,43 +149,120 @@ function initArchive() {
     return a.getUTCDate() + " " + MONTHS[a.getUTCMonth()] + " – " + end;
   }
 
+  function renderMini() {
+    const weekKeys = new Set(byDay.keys());
+    const todayKey = dayKey(Date.now());
+    const { y, m } = miniMonth;
+    $("miniMonthLabel").textContent = FULL_MONTHS[m] + " " + y;
+    const frag = document.createDocumentFragment();
+    const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) frag.append(document.createElement("span"));
+    const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = y + "-" + pad(m + 1) + "-" + pad(day);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mini-day";
+      btn.textContent = day;
+      btn.dataset.day = key;
+      if (key === todayKey) btn.classList.add("is-today");
+      if (weekKeys.has(key)) btn.classList.add("is-week");
+      if (key > todayKey) btn.disabled = true;
+      frag.append(btn);
+    }
+    $("miniGrid").replaceChildren(frag);
+  }
+
   function render() {
-    const daysEl = $("calDays");
-    const bodyEl = $("calBody");
     const entries = [...byDay.values()];
+    const todayKey = dayKey(Date.now());
+    renderMini();
+
+    const daysEl = $("weekDays");
+    daysEl.replaceChildren();
     const corner = document.createElement("div");
     corner.className = "cal-corner";
-    daysEl.replaceChildren(corner);
-
-    entries.forEach(({ name, key, rows }) => {
+    daysEl.append(corner);
+    entries.forEach((d) => {
       const el = document.createElement("div");
-      el.className = "cal-day";
-      el.innerHTML =
-        '<span class="cal-dn">' + name + "</span>" +
-        '<span class="cal-dc">' + rows.length + "</span>" +
-        '<button class="cal-dl" type="button" data-day="' + key + '" aria-label="Unduh ' + name + '"' + (rows.length ? '' : ' disabled') + '>↓</button>';
-      daysEl.appendChild(el);
+      el.className = "cal-day" + (d.key === todayKey ? " is-today" : "");
+      const dn = document.createElement("span");
+      dn.className = "cal-dn";
+      dn.textContent = d.name;
+      const dd = document.createElement("span");
+      dd.className = "cal-dd";
+      dd.textContent = d.dayNum;
+      el.append(dn, dd);
+      daysEl.append(el);
     });
 
+    let minH = 6;
+    let maxH = 22;
+    entries.forEach((d) => d.hours.forEach((count, h) => {
+      if (!count) return;
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }));
+
+    const bodyEl = $("calBody");
     const frag = document.createDocumentFragment();
-    for (let h = 0; h < 24; h++) {
-      const rowEl = document.createElement("div");
-      rowEl.className = "cal-row";
-      const hourEl = document.createElement("span");
-      hourEl.className = "cal-hour";
-      hourEl.textContent = h % 3 === 0 ? pad(h) + ":00" : "";
-      rowEl.appendChild(hourEl);
+    for (let h = minH; h <= maxH; h++) {
+      const row = document.createElement("div");
+      row.className = "cal-row";
+      const hour = document.createElement("span");
+      hour.className = "cal-hour";
+      hour.textContent = pad(h) + ":00";
+      row.append(hour);
       entries.forEach((d) => {
         const count = d.hours[h];
         const cell = document.createElement("div");
         cell.className = "cal-slot";
-        cell.dataset.level = String(level(count));
-        cell.title = d.name + ", " + pad(h) + ":00 · " + count + " deteksi";
-        rowEl.appendChild(cell);
+        if (count) {
+          const block = document.createElement("div");
+          block.className = "cal-event";
+          block.dataset.level = String(level(count));
+          block.title = d.name + " " + d.dayNum + ", " + pad(h) + ":00 · " + number(count) + " deteksi";
+          const title = document.createElement("span");
+          title.className = "ce-title";
+          title.textContent = pad(h) + ":00";
+          const sub = document.createElement("span");
+          sub.className = "ce-sub";
+          sub.textContent = number(count) + " deteksi";
+          block.append(title, sub);
+          cell.append(block);
+        }
+        row.append(cell);
       });
-      frag.appendChild(rowEl);
+      frag.append(row);
     }
     bodyEl.replaceChildren(frag);
+
+    const list = $("calDays");
+    const listFrag = document.createDocumentFragment();
+    entries.forEach((d) => {
+      const li = document.createElement("li");
+      li.className = "cal-list-row" + (d.key === todayKey ? " is-today" : "");
+      const info = document.createElement("div");
+      info.className = "cl-info";
+      const name = document.createElement("span");
+      name.className = "cl-name";
+      name.textContent = d.name + " " + d.dayNum;
+      const count = document.createElement("span");
+      count.className = "cl-count";
+      count.textContent = number(d.rows.length) + " deteksi";
+      info.append(name, count);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-dl";
+      btn.dataset.day = d.key;
+      btn.disabled = !d.rows.length;
+      btn.title = "Unduh CSV hari ini";
+      btn.setAttribute("aria-label", "Unduh arsip " + d.name + " " + d.dayNum);
+      btn.textContent = "↓";
+      li.append(info, btn);
+      listFrag.append(li);
+    });
+    list.replaceChildren(listFrag);
 
     const total = entries.reduce((sum, d) => sum + d.rows.length, 0);
     const label = weekLabel();
@@ -185,7 +272,6 @@ function initArchive() {
     $("archiveWeekTotal").textContent = number(total);
     $("calNext").disabled = weekOffset === 0;
     $("exportArchive").disabled = !total;
-    $("exportArchiveBottom").disabled = !total;
   }
 
   async function load() {
@@ -211,15 +297,19 @@ function initArchive() {
   }
 
   function changeWeek(offset) {
-    weekOffset = offset;
+    weekOffset = Math.max(0, offset);
+    miniMonth = monthOf(weekStartMs(weekOffset));
+    loadedWeek = null;
+    byDay = new Map();
     $("calNext").disabled = weekOffset === 0;
     $("calWeek").textContent = weekLabel();
     $("calHint").textContent = "Memuat arsip…";
     $("archiveWeekTotal").textContent = "—";
-    $("calDays").replaceChildren();
+    $("weekDays").replaceChildren();
     $("calBody").replaceChildren();
+    $("calDays").replaceChildren();
     $("exportArchive").disabled = true;
-    $("exportArchiveBottom").disabled = true;
+    renderMini();
     refresh().then(() => {
       if (offset === weekOffset && loadedWeek !== weekStartMs(offset) && !$("calHint").textContent.startsWith("Gagal")) refresh();
     });
@@ -235,6 +325,26 @@ function initArchive() {
   $("calNext").addEventListener("click", () => {
     if (weekOffset > 0) changeWeek(weekOffset - 1);
   });
+  $("calToday").addEventListener("click", () => {
+    if (weekOffset !== 0) changeWeek(0);
+    else refresh();
+  });
+
+  function shiftMini(delta) {
+    const d = new Date(Date.UTC(miniMonth.y, miniMonth.m + delta, 1));
+    miniMonth = { y: d.getUTCFullYear(), m: d.getUTCMonth() };
+    renderMini();
+  }
+  $("miniPrev").addEventListener("click", () => shiftMini(-1));
+  $("miniNext").addEventListener("click", () => shiftMini(1));
+  $("miniGrid").addEventListener("click", (event) => {
+    const btn = event.target.closest(".mini-day");
+    if (!btn || btn.disabled) return;
+    const ms = Date.parse(btn.dataset.day + "T00:00:00+07:00");
+    const offset = Math.round((weekStartMs(0) - data.weekStart(ms, 0)) / (7 * data.day));
+    if (offset <= 0 && offset === weekOffset) return;
+    if (offset >= 0) changeWeek(offset);
+  });
 
   $("calDays").addEventListener("click", (event) => {
     const btn = event.target.closest(".cal-dl");
@@ -245,13 +355,11 @@ function initArchive() {
     toast("Arsip " + d.key + " diunduh");
   });
 
-  ["exportArchive", "exportArchiveBottom"].forEach((id) => {
-    $(id).addEventListener("click", () => {
-      if (loadedWeek !== weekStartMs(weekOffset)) return;
-      const all = [...byDay.values()].flatMap((d) => d.rows);
-      data.exportEvents("arsip-" + dayKey(loadedWeek) + ".csv", all);
-      toast("Arsip minggu terpilih diunduh");
-    });
+  $("exportArchive").addEventListener("click", () => {
+    if (loadedWeek !== weekStartMs(weekOffset)) return;
+    const all = [...byDay.values()].flatMap((d) => d.rows);
+    data.exportEvents("arsip-" + dayKey(loadedWeek) + ".csv", all);
+    toast("Arsip minggu terpilih diunduh");
   });
 }
 
