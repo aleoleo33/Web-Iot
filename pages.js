@@ -125,6 +125,7 @@ function initArchive() {
   let loadedWeek = null;
   let byDay = new Map();
   let miniMonth = monthOf(weekStartMs(0));
+  let initialized = false;
 
   function level(n) {
     return n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4;
@@ -275,6 +276,20 @@ function initArchive() {
   }
 
   async function load() {
+    if (!initialized) {
+      initialized = true;
+      const [latest] = await data.latest(data.motion);
+      if (latest) {
+        const offset = Math.round((weekStartMs(0) - data.weekStart(Date.parse(latest.created_at), 0)) / (7 * data.day));
+        if (offset > 0) {
+          weekOffset = offset;
+          miniMonth = monthOf(weekStartMs(offset));
+          $("calWeek").textContent = weekLabel();
+          $("calNext").disabled = false;
+          renderMini();
+        }
+      }
+    }
     const start = weekStartMs(weekOffset);
     const end = start + 7 * data.day;
     const rows = await data.motions({
